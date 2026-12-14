@@ -11,21 +11,20 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="勤務看板">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#b3121b">
+<meta name="theme-color" content="#101113">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121214);--panel:light-dark(#f3f3f4,#1d1d21);--ink:light-dark(#141416,#f2f2f3);--mut:light-dark(#5d5d66,#a5a5ad);--line:light-dark(#dcdce0,#33333a);--red:#b3121b;--red2:light-dark(#b3121b,#ff5a5f);--yel:#ffcc00;--num:"Barlow Condensed","Noto Sans TC",sans-serif}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#101113;--panel:#1a1b1f;--ink:#d9d9dc;--mut:#8b8b93;--line:#2c2d33;--red:#5a1d20;--red2:#c0575b;--yel:#c9a43a;--num:"Barlow Condensed","Noto Sans TC",sans-serif}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:700}
-button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button.pri{background:var(--red);border-color:var(--red);color:var(--ink)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .scroll{overflow-x:auto}
-header{background:var(--red);color:#fff;padding:14px clamp(16px,4vw,40px) 18px}
+header{background:#17181b;color:var(--ink);border-bottom:3px solid var(--red);padding:14px clamp(16px,4vw,40px) 18px}
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 20px;max-width:1240px;margin:auto}
 h1{margin:0;font-size:clamp(28px,4.5vw,46px);line-height:1.05;font-weight:900}
 .date{font-size:clamp(18px,2.6vw,26px);font-weight:700}
@@ -34,13 +33,13 @@ h1{margin:0;font-size:clamp(28px,4.5vw,46px);line-height:1.05;font-weight:900}
 .chip{background:var(--yel);color:#141416;border-radius:999px;padding:2px 14px;font-family:var(--num);font-size:1.2em}
 .sub{opacity:.85;font-weight:500;font-size:.85em}
 main{max-width:1240px;margin:auto;padding:18px clamp(16px,4vw,40px) 40px}
-.warn{background:light-dark(#fff4cc,#3a3010);border:1px solid #e0b400;border-radius:12px;padding:14px 16px;margin-bottom:16px;font-weight:700}
+.warn{background:#2a2412;border:1px solid #6b5a1e;border-radius:12px;padding:14px 16px;margin-bottom:16px;font-weight:700}
 .warn button{margin-top:10px}
 .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
 .card{background:var(--panel);border-radius:14px;padding:12px 16px 14px;border-top:6px solid var(--line);grid-column:span 4}
 .card h2{margin:0 0 4px;font-size:clamp(18px,2vw,22px);font-weight:900}
-.card.duty{border-top-color:var(--red);grid-column:span 4}
-.card.go{border-top-color:var(--red);grid-column:span 8}
+.card.duty{border-top-color:var(--red2);grid-column:span 4}
+.card.go{border-top-color:var(--red2);grid-column:span 8}
 .card.task{border-top-color:var(--yel)}
 .go .lines{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:4px 16px}
 .ln{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -57,7 +56,7 @@ h3{font-size:20px;margin:28px 0 8px}
 table{border-collapse:collapse;font-size:15px}
 th,td{border:1px solid var(--line);padding:4px 6px;text-align:center;white-space:nowrap}
 th:first-child,td:first-child{position:sticky;left:0;background:var(--bg);text-align:start;z-index:1}
-.now{background:light-dark(#ffe8a3,#4a3c08)!important;font-weight:700}
+.now{background:#3a3214!important;font-weight:700}
 .leave{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 18px}
 .leave div{border-bottom:1px solid var(--line);padding:4px 0}
 .leave b{display:inline-block;min-width:5.5em;color:var(--mut)}
@@ -76,7 +75,8 @@ textarea{width:100%;min-height:150px;font:16px/1.5 inherit;border:1px solid var(
 
 #msg{font-weight:700;min-height:1.5em}
 .hint{color:var(--mut);font-size:14px}
-@media(max-width:820px){.card,.card.duty,.card.go{grid-column:span 12}.card.half{grid-column:span 6}}
+.card.big{grid-column:span 6;padding:16px 22px 20px}.card.big h2{font-size:clamp(24px,3vw,34px)}.card.big .lab{font-size:clamp(18px,2vw,24px)}.card.big .n{font-size:clamp(64px,10vw,130px)}
+@media(max-width:820px){.card,.card.duty,.card.go,.card.big{grid-column:span 12}.card.half{grid-column:span 6}}
 @media(max-width:420px){.card.half{grid-column:span 12}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -85,7 +85,7 @@ textarea{width:100%;min-height:150px;font:16px/1.5 inherit;border:1px solid var(
 <header>
   <div class="top"><h1 id="unit">分隊勤務看板</h1><div class="date" id="date"></div></div>
   <div class="clock" id="clock">--:--:--</div>
-  <div class="slot"><span>目前時段</span><span class="chip" id="slot">--</span><span class="sub" id="rd"></span></div>
+  <div class="slot" hidden><span>目前時段</span><span class="chip" id="slot">--</span><span class="sub" id="rd"></span></div>
 </header>
 <main>
   <div id="state" class="warn" hidden></div>
@@ -152,18 +152,11 @@ function onTag(r){return r.onsite==="N"?'<span class="tag">不在隊</span>':"";
 
 function cards(r,i){
   const rows=(r.rows||[]).filter(x=>x.group!=="不顯示");
-  const by=g=>rows.filter(x=>x.group===g);
-  const act=g=>by(g).filter(x=>cell(x,i));
-  const simple=(g,cls,title)=>{const a=act(g);
-    return `<section class="card ${cls}"><h2>${esc(title)}</h2>${a.length?a.map(x=>`<div class="ln">${numsHtml(cell(x,i))}${g==="值班"||by(g).length>1?`<span class="lab">${esc(x.label||x.name)}</span>`:""}${g==="休息"?"":onTag(x)}</div>`).join(""):'<div class="none">無</div>'}</section>`;};
-  const go=by("出勤");
-  const goHtml=`<section class="card go"><h2>出勤人員</h2><div class="lines">${go.length?go.map(x=>`<div class="ln"><span class="lab">${esc(x.label||x.name)}</span>${cell(x,i)?numsHtml(cell(x,i)):'<span class="none">—</span>'}</div>`).join(""):'<div class="none">無</div>'}</div></section>`;
-  const t=act("勤務");
-  let task;
-  if(!t.length)task=`<section class="card task half"><h2>勤務人員</h2><div class="none">無</div></section>`;
-  else if(t.length===1)task=`<section class="card task half"><h2>${esc(t[0].label||t[0].name)}${onTag(t[0])}</h2>${numsHtml(cell(t[0],i))}</section>`;
-  else task=`<section class="card task half"><h2>勤務人員</h2>${t.map(x=>`<div class="ln"><span class="lab">${esc(x.label||x.name)}</span>${numsHtml(cell(x,i),1)}${onTag(x)}</div>`).join("")}</section>`;
-  return `<div class="grid">${simple("值班","duty","值班人員")}${goHtml}${simple("備勤","half","備勤人員")}${simple("休息","half","休息班")}${task}</div>`;
+  const amb=rows.filter(x=>/^救護\d+$/.test(String(x.name).replace(/\s/g,"")));
+  const duty=rows.filter(x=>x.group==="值班");
+  const box=(cls,title,list,onlyActive)=>{const a=onlyActive?list.filter(x=>cell(x,i)):list;
+    return `<section class="card big ${cls}"><h2>${title}</h2>${a.length?a.map(x=>`<div class="ln"><span class="lab">${esc(x.label||x.name)}</span>${cell(x,i)?numsHtml(cell(x,i)):'<span class="none">—</span>'}</div>`).join(""):'<div class="none">無</div>'}</section>`;};
+  return `<div class="grid">${box("go","救護班人員",amb,false)}${box("duty","值班人員",duty,true)}</div>`;
 }
 function nextLine(r,i){
   const parts=[];
@@ -196,9 +189,8 @@ function render(force){
   }
   st.hidden=true;
   $("#board").innerHTML=cards(r,i);
-  const nx=$("#next");if(i<23){nx.hidden=false;nx.innerHTML=nextLine(r,i+1);}else nx.hidden=true;
-  $("#full").hidden=false;table(r,i);
-  $("#meta").textContent=(r.local?"目前顯示的是這台裝置手動輸入的表。":"")+(r.updatedAt?`勤務表最後更新：${new Date(r.updatedAt).toLocaleString("zh-TW",{timeZone:"Asia/Taipei",hour12:false})}`:"");
+  $("#next").hidden=true;$("#full").hidden=true;
+  $("#meta").textContent=r.local?"目前顯示的是這台裝置手動輸入的表。":"";
 }
 setInterval(()=>{if(!editing)render();},1000);
 render(true);
