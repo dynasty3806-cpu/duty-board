@@ -77,6 +77,7 @@ textarea{width:100%;min-height:150px;font:16px/1.5 inherit;border:1px solid var(
 #msg{font-weight:700;min-height:1.5em}
 .hint{color:var(--mut);font-size:14px}
 .card.big{grid-column:span 6;padding:16px 22px 20px}.card.big h2{font-size:clamp(24px,3vw,34px)}.card.big .lab{font-size:clamp(18px,2vw,24px)}.card.big .n{font-size:clamp(64px,10vw,130px)}
+.card.big{grid-column:span 4}.pp{align-items:center;gap:14px;margin:4px 0}.pp .nm{font-size:clamp(28px,3.6vw,46px);font-weight:900}.pp .kd{font-size:15px;font-weight:700;border:1px solid var(--mut);color:var(--mut);border-radius:6px;padding:0 8px}.pp .kd.y{border-color:var(--yel);color:var(--yel)}.card.big .pp .n{font-size:clamp(48px,6vw,84px);min-width:1.4em}.hint2{color:var(--yel);font-size:16px;font-weight:700;margin-top:6px}
 @media(max-width:820px){.card,.card.duty,.card.go,.card.big{grid-column:span 12}.card.half{grid-column:span 6}}
 @media(max-width:420px){.card.half{grid-column:span 12}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -137,7 +138,7 @@ const DEF={"值班(宿)":["值班","值班(宿)"],"救護值班":["值班","救�
 function guess(name){const k=String(name).replace(/\s/g,"");if(DEF[k])return DEF[k];if(/火警/.test(k))return["出勤","火警"];if(/^救護\d$/.test(k))return["出勤",k];if(/宿/.test(k))return["值班",k];if(/休息/.test(k))return["休息",k];if(k==="備勤")return["備勤",k];if(/爆竹/.test(k))return["勤務","爆竹煙火"];return["勤務",k];}
 
 const fmt=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
-function tp(){const o={};for(const p of fmt.formatToParts(new Date()))o[p.type]=p.value;return{iso:`${o.year}-${o.month}-${o.day}`,h:+o.hour,m:o.minute,s:o.second};}
+function tp(off){const o={};for(const p of fmt.formatToParts(new Date(Date.now()+(off||0))))o[p.type]=p.value;return{iso:`${o.year}-${o.month}-${o.day}`,h:+o.hour,m:o.minute,s:o.second};}
 const ymd=iso=>iso.split("-").map(Number);
 function addDays(iso,n){const[y,m,d]=ymd(iso);return new Date(Date.UTC(y,m-1,d+n)).toISOString().slice(0,10);}
 function wd(iso){const[y,m,d]=ymd(iso);return WD[new Date(Date.UTC(y,m-1,d)).getUTCDay()];}
@@ -151,13 +152,35 @@ let rosters={},db=null,loaded=false,last={},editing=false;
 function numsHtml(s,small){return `<span class="n${small?" s":""}">${nums(s).map(esc).join("<i>、</i>")}</span>`;}
 function onTag(r){return r.onsite==="N"?'<span class="tag">不在隊</span>':"";}
 
+let PEOPLE={};
+const kind=n=>{const v=parseInt(n,10);return v>=1&&v<=20?"警消":v>=21&&v<=30?"役男":"";};
+const rowBy=(r,re)=>(r.rows||[]).find(x=>re.test(String(x.name).replace(/\s/g,"")));
+const first=(r,re,i)=>{const x=rowBy(r,re);return x?nums(cell(x,i)):[];};
+function dispatch(r,i){
+  const a=first(r,/^救護1$/,i)[0],b=first(r,/^救護2$/,i)[0];
+  const pair=[a,b].filter(Boolean),k=pair.map(kind),note=[];
+  let amb=pair.slice(),ohca=pair.slice();
+  const bothFire=pair.length===2&&k[0]==="警消"&&k[1]==="警消";
+  if(bothFire){
+    const pickYi=re=>first(r,re,i).find(n=>kind(n)==="役男");
+    const y=pickYi(/^救護值班$/)||pickYi(/火警/);
+    amb=y?[b,y]:[b];
+    if(!y)note.push("救護值班、待命火警值班都沒有役男");
+  }else if(pair.length===2&&k.includes("警消")&&k.includes("役男")){
+    const bk=first(r,/^備勤$/,i).find(n=>kind(n)==="警消");
+    if(bk)ohca=[...pair,bk];else note.push("無備勤");
+  }
+  return{amb,ohca,note};
+}
+const who=n=>{const p=PEOPLE[n]||PEOPLE[String(n).padStart(2,"0")]||{};const kd=p.kind||kind(n);
+  return `<div class="ln pp"><span class="n">${esc(n)}</span><span class="nm">${esc(p.name||"")}</span>${kd?`<span class="kd ${kd==="役男"?"y":""}">${kd}</span>`:""}</div>`;};
 function cards(r,i){
-  const rows=(r.rows||[]).filter(x=>x.group!=="不顯示");
-  const amb=rows.filter(x=>/^救護\d+$/.test(String(x.name).replace(/\s/g,"")));
-  const duty=rows.filter(x=>x.group==="值班");
-  const box=(cls,title,list,onlyActive)=>{const a=onlyActive?list.filter(x=>cell(x,i)):list;
-    return `<section class="card big ${cls}"><h2>${title}</h2>${a.length?a.map(x=>`<div class="ln"><span class="lab">${esc(x.label||x.name)}</span>${cell(x,i)?numsHtml(cell(x,i)):'<span class="none">—</span>'}</div>`).join(""):'<div class="none">無</div>'}</section>`;};
-  return `<div class="grid">${box("go","救護班人員",amb,false)}${box("duty","值班人員",duty,true)}</div>`;
+  const d=dispatch(r,i);
+  const duty=(r.rows||[]).filter(x=>x.group==="值班"&&cell(x,i));
+  const box=(cls,title,list,extra)=>`<section class="card big ${cls}"><h2>${title}</h2>${list.length?list.map(who).join(""):'<div class="none">無</div>'}${extra||""}</section>`;
+  const dutyHtml=`<section class="card big duty"><h2>值班人員</h2>${duty.length?duty.map(x=>nums(cell(x,i)).map(who).join("")).join(""):'<div class="none">無</div>'}</section>`;
+  const nt=d.note.length?`<div class="hint2">${esc(d.note.join("；"))}</div>`:"";
+  return `<div class="grid">${box("go","救護出勤",d.amb)}${box("go","OHCA／救災出勤",d.ohca,nt)}${dutyHtml}</div>`;
 }
 function nextLine(r,i){
   const parts=[];
@@ -172,13 +195,13 @@ function table(r,i){
 }
 
 function render(force){
-  const t=tp(),rd=t.h<8?addDays(t.iso,-1):t.iso,i=(t.h-8+24)%24;
+  const t=tp(),e=tp(60000),rd=e.h<8?addDays(e.iso,-1):e.iso,i=(e.h-8+24)%24;
   $("#clock").textContent=`${pad(t.h)}:${t.m}:${t.s}`;
-  if(!force&&last.rd===rd&&last.i===i)return;
-  last={rd,i};
-  $("#date").textContent=roc(t.iso,1);
+  if(!force&&last.rd===rd&&last.i===i&&last.d===t.iso)return;
+  last={rd,i,d:t.iso};
+  $("#date").textContent=roc(t.iso,1);last.d=t.iso;
   $("#slot").textContent=`${SLOT(i)}–${SLOT(i+1)}`;
-  $("#rd").textContent=rd!==t.iso?`使用 ${roc(rd)} 勤務表`:"";
+  $("#rd").textContent=rd!==e.iso?`使用 ${roc(rd)} 勤務表`:"";
   const r=rosters[rd],st=$("#state");
   if(r&&r.unit)$("#unit").textContent=r.unit;
   if(!r){
@@ -217,7 +240,8 @@ function pick(d){
   if(r)rosters[d]=r;else delete rosters[d];
   loaded=true;render(true);
 }
-function refresh(){const t=tp(),rd=t.h<8?addDays(t.iso,-1):t.iso;fetchDay(rd);fetchDay(addDays(rd,-1));}
+async function fetchPeople(){try{const r=await fetch(`data/people.json?t=${Date.now()}`,{cache:"no-store"});if(r.ok){const j=await r.json();PEOPLE=j.people||{};render(true);}}catch(e){}}
+function refresh(){const t=tp(60000),rd=t.h<8?addDays(t.iso,-1):t.iso;fetchPeople();fetchDay(rd);fetchDay(addDays(rd,-1));}
 refresh();setInterval(refresh,5*60*1000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
