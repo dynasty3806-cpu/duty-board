@@ -191,7 +191,7 @@ function dispatch(r,i){
   return{amb,amb2,ohca,fire,note,nt2};
 }
 const who=n=>{const p=PEOPLE[n]||PEOPLE[String(n).padStart(2,"0")]||{};const kd=p.kind||kind(n);
-  return `<div class="ln pp"><span class="n">${esc(n)}</span><span class="nm">${esc(p.name||"")}</span>${kd?`<span class="kd ${kd==="役男"?"y":""}">${kd}</span>`:""}${p.cert==="EMT-P"?'<span class="kd p">EMT-P</span>':""}</div>`;};
+  return `<div class="ln pp"><span class="n">${esc(n)}</span><span class="nm">${esc(p.name||"")}</span>${kd?`<span class="kd ${kd==="警消"?"y":""}">${kd}</span>`:""}${p.cert==="EMT-P"?'<span class="kd p">EMT-P</span>':""}</div>`;};
 function cards(r,i){
   const d=dispatch(r,i);
   const duty=(r.rows||[]).filter(x=>x.group==="值班"&&cell(x,i));
