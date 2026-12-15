@@ -168,7 +168,8 @@ function dispatch(r,i){
   const mixed=pair.length===2&&k.includes("警消")&&k.includes("役男");
   const bk=first(r,/^備勤$/,i).find(n=>kind(n)==="警消");
   const off=offToday(r),inPair=new Set(pair.map(n=>String(+n)));
-  const emtp=Object.keys(PEOPLE).filter(n=>isP(n)&&!off.has(String(+n))&&!inPair.has(String(+n))).map(n=>String(+n));
+  const rest=new Set(first(r,/^休息$/,i).map(n=>String(+n)));
+  const emtp=Object.keys(PEOPLE).filter(n=>isP(n)&&!off.has(String(+n))&&!rest.has(String(+n))&&!inPair.has(String(+n))).map(n=>String(+n));
   if(bothFire){
     const pickYi=re=>first(r,re,i).find(n=>kind(n)==="役男");
     const y=pickYi(/^救護值班$/)||pickYi(/火警/);
