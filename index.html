@@ -77,7 +77,8 @@ textarea{width:100%;min-height:150px;font:16px/1.5 inherit;border:1px solid var(
 #msg{font-weight:700;min-height:1.5em}
 .hint{color:var(--mut);font-size:14px}
 .card.big{grid-column:span 6;padding:16px 22px 20px}.card.big h2{font-size:clamp(24px,3vw,34px)}.card.big .lab{font-size:clamp(18px,2vw,24px)}.card.big .n{font-size:clamp(64px,10vw,130px)}
-.card.big{grid-column:span 4}.pp{align-items:center;gap:14px;margin:4px 0}.pp .nm{font-size:clamp(28px,3.6vw,46px);font-weight:900}.pp .kd{font-size:15px;font-weight:700;border:1px solid var(--mut);color:var(--mut);border-radius:6px;padding:0 8px}.pp .kd.y{border-color:var(--yel);color:var(--yel)}.card.big .pp .n{font-size:clamp(48px,6vw,84px);min-width:1.4em}.hint2{color:var(--yel);font-size:16px;font-weight:700;margin-top:6px}
+.card.big{grid-column:span 3}.pp .kd.p{border-color:var(--red2);color:var(--red2)}.pp{align-items:center;gap:14px;margin:4px 0}.pp .nm{font-size:clamp(26px,2.8vw,40px);font-weight:900}.pp .kd{font-size:15px;font-weight:700;border:1px solid var(--mut);color:var(--mut);border-radius:6px;padding:0 8px}.pp .kd.y{border-color:var(--yel);color:var(--yel)}.card.big .pp .n{font-size:clamp(44px,4.6vw,72px);min-width:1.4em}.hint2{color:var(--yel);font-size:16px;font-weight:700;margin-top:6px}
+@media(max-width:1100px){.card.big{grid-column:span 6}}
 @media(max-width:820px){.card,.card.duty,.card.go,.card.big{grid-column:span 12}.card.half{grid-column:span 6}}
 @media(max-width:420px){.card.half{grid-column:span 12}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -156,31 +157,40 @@ let PEOPLE={};
 const kind=n=>{const v=parseInt(n,10);return v>=1&&v<=20?"警消":v>=21&&v<=30?"役男":"";};
 const rowBy=(r,re)=>(r.rows||[]).find(x=>re.test(String(x.name).replace(/\s/g,"")));
 const first=(r,re,i)=>{const x=rowBy(r,re);return x?nums(cell(x,i)):[];};
+const OFF=/輪休|補休|休假|其他假別|公差假|停休/;
+function offToday(r){const o=new Set();for(const[k,v]of lv(r.leave))if(OFF.test(k))for(const n of nums(v))o.add(String(+n));return o;}
+const isP=n=>{const p=PEOPLE[n]||PEOPLE[String(n).padStart(2,"0")]||{};return p.cert==="EMT-P";};
 function dispatch(r,i){
   const a=first(r,/^救護1$/,i)[0],b=first(r,/^救護2$/,i)[0];
-  const pair=[a,b].filter(Boolean),k=pair.map(kind),note=[];
-  let amb=pair.slice(),ohca=pair.slice();
+  const pair=[a,b].filter(Boolean),k=pair.map(kind),note=[],nt2=[];
+  let amb=pair.slice(),ohca=pair.slice(),fire=pair.slice();
   const bothFire=pair.length===2&&k[0]==="警消"&&k[1]==="警消";
+  const mixed=pair.length===2&&k.includes("警消")&&k.includes("役男");
+  const bk=first(r,/^備勤$/,i).find(n=>kind(n)==="警消");
+  const off=offToday(r),inPair=new Set(pair.map(n=>String(+n)));
+  const emtp=Object.keys(PEOPLE).filter(n=>isP(n)&&!off.has(String(+n))&&!inPair.has(String(+n))).map(n=>String(+n));
   if(bothFire){
     const pickYi=re=>first(r,re,i).find(n=>kind(n)==="役男");
     const y=pickYi(/^救護值班$/)||pickYi(/火警/);
     amb=y?[b,y]:[b];
     if(!y)note.push("救護值班、待命火警值班都沒有役男");
-  }else if(pair.length===2&&k.includes("警消")&&k.includes("役男")){
-    const bk=first(r,/^備勤$/,i).find(n=>kind(n)==="警消");
-    if(bk)ohca=[...pair,bk];else note.push("無備勤");
+    ohca=[...pair,...emtp];
+  }else if(mixed){
+    if(emtp.length)ohca=[...pair,...emtp];
+    else if(bk)ohca=[...pair,bk];else nt2.push("無備勤");
+    if(bk)fire=[...pair,bk];else note.push("無備勤");
   }
-  return{amb,ohca,note};
+  return{amb,ohca,fire,note,nt2};
 }
 const who=n=>{const p=PEOPLE[n]||PEOPLE[String(n).padStart(2,"0")]||{};const kd=p.kind||kind(n);
-  return `<div class="ln pp"><span class="n">${esc(n)}</span><span class="nm">${esc(p.name||"")}</span>${kd?`<span class="kd ${kd==="役男"?"y":""}">${kd}</span>`:""}</div>`;};
+  return `<div class="ln pp"><span class="n">${esc(n)}</span><span class="nm">${esc(p.name||"")}</span>${kd?`<span class="kd ${kd==="役男"?"y":""}">${kd}</span>`:""}${p.cert==="EMT-P"?'<span class="kd p">EMT-P</span>':""}</div>`;};
 function cards(r,i){
   const d=dispatch(r,i);
   const duty=(r.rows||[]).filter(x=>x.group==="值班"&&cell(x,i));
   const box=(cls,title,list,extra)=>`<section class="card big ${cls}"><h2>${title}</h2>${list.length?list.map(who).join(""):'<div class="none">無</div>'}${extra||""}</section>`;
   const dutyHtml=`<section class="card big duty"><h2>值班人員</h2>${duty.length?duty.map(x=>nums(cell(x,i)).map(who).join("")).join(""):'<div class="none">無</div>'}</section>`;
-  const nt=d.note.length?`<div class="hint2">${esc(d.note.join("；"))}</div>`:"";
-  return `<div class="grid">${box("go","救護出勤",d.amb)}${box("go","OHCA／救災出勤",d.ohca,nt)}${dutyHtml}</div>`;
+  const nt=x=>x.length?`<div class="hint2">${esc(x.join("；"))}</div>`:"";
+  return `<div class="grid">${box("go","救護出勤",d.amb)}${box("go","OHCA／新生兒",d.ohca,nt(d.nt2))}${box("go","救災出勤",d.fire,nt(d.note.filter(x=>x==="無備勤")))}${dutyHtml}</div>`;
 }
 function nextLine(r,i){
   const parts=[];
